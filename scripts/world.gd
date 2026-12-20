@@ -15,6 +15,7 @@ var rock_material: StandardMaterial3D
 var tree_mesh: ArrayMesh
 var rock_mesh: SphereMesh
 var placed_campfires: Array[Vector3] = []
+var placed_walls: Array[Vector4] = []
 
 
 func _ready() -> void:
@@ -312,6 +313,44 @@ func place_campfire(world_position: Vector3) -> void:
 	var grounded := Vector3(world_position.x, height_at(world_position.x, world_position.z), world_position.z)
 	placed_campfires.append(grounded)
 	_create_campfire_visual(grounded)
+
+
+
+func place_wall(world_position: Vector3, yaw: float) -> void:
+	var grounded := Vector3(world_position.x, height_at(world_position.x, world_position.z), world_position.z)
+	placed_walls.append(Vector4(grounded.x, grounded.y, grounded.z, yaw))
+	_create_wall_visual(grounded, yaw)
+
+
+func restore_walls(saved_walls: Array) -> void:
+	for saved_wall in saved_walls:
+		if saved_wall is Vector4:
+			var grounded := Vector3(saved_wall.x, height_at(saved_wall.x, saved_wall.z), saved_wall.z)
+			placed_walls.append(Vector4(grounded.x, grounded.y, grounded.z, saved_wall.w))
+			_create_wall_visual(grounded, saved_wall.w)
+
+
+func _create_wall_visual(grounded: Vector3, yaw: float) -> void:
+	var wall := StaticBody3D.new()
+	wall.name = "PlayerBuiltWoodWall"
+	wall.position = grounded + Vector3(0.0, 1.25, 0.0)
+	wall.rotation.y = yaw
+	wall.collision_layer = 1
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(4.0, 2.5, 0.28)
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	wall.add_child(collision)
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = shape.size
+	mesh_instance.mesh = mesh
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.34, 0.20, 0.10)
+	wood.roughness = 0.94
+	mesh_instance.material_override = wood
+	wall.add_child(mesh_instance)
+	add_child(wall)
 
 
 func restore_campfires(saved_positions: Array) -> void:
