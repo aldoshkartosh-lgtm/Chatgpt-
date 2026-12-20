@@ -14,6 +14,7 @@ var tree_material: StandardMaterial3D
 var rock_material: StandardMaterial3D
 var tree_mesh: ArrayMesh
 var rock_mesh: SphereMesh
+var placed_campfires: Array[Vector3] = []
 
 
 func _ready() -> void:
@@ -308,9 +309,23 @@ func _push_colored_triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3,
 
 
 func place_campfire(world_position: Vector3) -> void:
+	var grounded := Vector3(world_position.x, height_at(world_position.x, world_position.z), world_position.z)
+	placed_campfires.append(grounded)
+	_create_campfire_visual(grounded)
+
+
+func restore_campfires(saved_positions: Array) -> void:
+	for saved_position in saved_positions:
+		if saved_position is Vector3:
+			var grounded := Vector3(saved_position.x, height_at(saved_position.x, saved_position.z), saved_position.z)
+			placed_campfires.append(grounded)
+			_create_campfire_visual(grounded)
+
+
+func _create_campfire_visual(grounded_position: Vector3) -> void:
 	var fire = Node3D.new()
 	fire.name = "PlayerCampfire"
-	fire.position = Vector3(world_position.x, height_at(world_position.x, world_position.z), world_position.z)
+	fire.position = grounded_position
 	add_child(fire)
 
 	var log_mesh = CylinderMesh.new()
