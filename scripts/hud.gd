@@ -120,6 +120,9 @@ func _build_controls(root: Control) -> void:
 	var gather = _button("ДОБЫТЬ", Vector2(-196.0, -152.0), Vector2(168.0, 58.0), root)
 	gather.pressed.connect(_on_gather_pressed)
 
+	var wall = _button("СТЕНА  ·  4 ДЕРЕВА", Vector2(-196.0, -222.0), Vector2(168.0, 52.0), root)
+	wall.pressed.connect(_on_wall_pressed)
+
 	var campfire = _button("КОСТЁР  ·  4+2", Vector2(-196.0, -82.0), Vector2(168.0, 52.0), root)
 	campfire.pressed.connect(_on_campfire_pressed)
 
@@ -200,6 +203,12 @@ func _on_move_changed(value: Vector2) -> void:
 func _on_gather_pressed() -> void:
 	if is_instance_valid(player):
 		player.try_interact()
+
+
+
+func _on_wall_pressed() -> void:
+	if is_instance_valid(player):
+		player.place_wall()
 
 
 func _on_campfire_pressed() -> void:
