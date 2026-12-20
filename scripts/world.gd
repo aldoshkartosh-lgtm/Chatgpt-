@@ -150,8 +150,9 @@ func _build_terrain(chunk: Node3D, coordinate: Vector2i) -> void:
 			var b := Vector3(x1, height_at(ox+x1, oz+z0), z0)
 			var c := Vector3(x0, height_at(ox+x0, oz+z1), z1)
 			var d := Vector3(x1, height_at(ox+x1, oz+z1), z1)
-			st.add_vertex(a); st.add_vertex(c); st.add_vertex(b)
-			st.add_vertex(b); st.add_vertex(c); st.add_vertex(d)
+			# Godot front faces are clockwise seen from above; the old order was reversed.
+			st.add_vertex(a); st.add_vertex(b); st.add_vertex(c)
+			st.add_vertex(b); st.add_vertex(d); st.add_vertex(c)
 	st.generate_normals()
 	var terrain := MeshInstance3D.new()
 	terrain.name = "DetailedTerrain"
@@ -162,7 +163,9 @@ func _build_terrain(chunk: Node3D, coordinate: Vector2i) -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	var collision := CollisionShape3D.new()
-	collision.shape = terrain.mesh.create_trimesh_shape()
+	var terrain_shape: ConcavePolygonShape3D = terrain.mesh.create_trimesh_shape()
+	terrain_shape.backface_collision = true
+	collision.shape = terrain_shape
 	body.add_child(collision)
 	chunk.add_child(body)
 
