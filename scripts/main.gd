@@ -26,7 +26,12 @@ func _ready() -> void:
 	player = PlayerScript.new()
 	player.name = "Explorer"
 	player.world = world
-	var saved_position: Vector3 = saved_game.get("player_position", Vector3(0.0, world.height_at(0.0, 0.0) + 0.08, 0.0))
+	var spawn_position := Vector3(0.0, world.height_at(0.0, 0.0) + 0.25, 0.0)
+	var saved_position: Vector3 = saved_game.get("player_position", spawn_position)
+	# Old builds could save the player below the terrain. Never restore an underground position.
+	var terrain_y: float = world.height_at(saved_position.x, saved_position.z)
+	if saved_position.y < terrain_y + 0.15:
+		saved_position.y = terrain_y + 0.25
 	player.position = saved_position
 	player.wood = int(saved_game.get("wood", 0))
 	player.stone = int(saved_game.get("stone", 0))
@@ -70,13 +75,15 @@ func _load_save() -> Dictionary:
 	var packed_walls: PackedVector4Array = config.get_value("world", "walls", PackedVector4Array())
 	for saved_wall in packed_walls:
 		saved_walls.append(saved_wall)
-	return {
-		"player_position": config.get_value("player", "position", Vector3.ZERO),
+	var result := {
 		"wood": config.get_value("player", "wood", 0),
 		"stone": config.get_value("player", "stone", 0),
 		"campfires": saved_campfires,
 		"walls": saved_walls
 	}
+	if config.has_section_key("player", "position"):
+		result["player_position"] = config.get_value("player", "position")
+	return result
 
 
 func _save_game() -> void:
