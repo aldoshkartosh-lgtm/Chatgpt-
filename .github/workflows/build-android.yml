@@ -73,6 +73,12 @@ jobs:
             exit 1
           fi
 
+      - name: Set version from run number
+        run: |
+          sed -i "s|^version/code=.*|version/code=${GITHUB_RUN_NUMBER}|" export_presets.cfg
+          sed -i "s|^version/name=.*|version/name=\"0.2.${GITHUB_RUN_NUMBER}\"|" export_presets.cfg
+          grep -E "^version/" export_presets.cfg
+
       - name: Export APK
         run: |
           mkdir -p build
