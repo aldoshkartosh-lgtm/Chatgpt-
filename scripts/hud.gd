@@ -27,6 +27,7 @@ func _ready() -> void:
 	root.add_child(camera_area)
 
 	_build_top_panel(root)
+	_build_crosshair(root)
 	_build_controls(root)
 
 
@@ -105,6 +106,23 @@ func _build_top_panel(root: Control) -> void:
 	root.add_child(feedback_label)
 
 
+func _build_crosshair(root: Control) -> void:
+	var crosshair := Label.new()
+	crosshair.text = "+"
+	crosshair.anchor_left = 0.5
+	crosshair.anchor_right = 0.5
+	crosshair.anchor_top = 0.5
+	crosshair.anchor_bottom = 0.5
+	crosshair.position = Vector2(-12.0, -22.0)
+	crosshair.size = Vector2(24.0, 44.0)
+	crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	crosshair.add_theme_font_size_override("font_size", 30)
+	crosshair.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.9))
+	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(crosshair)
+
+
 func _build_controls(root: Control) -> void:
 	var joystick = JoystickScript.new()
 	joystick.name = "MoveJoystick"
@@ -117,7 +135,11 @@ func _build_controls(root: Control) -> void:
 	joystick.changed.connect(_on_move_changed)
 	root.add_child(joystick)
 
-	var gather = _button("ДОБЫТЬ", Vector2(-196.0, -152.0), Vector2(168.0, 58.0), root)
+	var sprint = _button("БЕГ", Vector2(-385.0, -176.0), Vector2(150.0, 52.0), root)
+	sprint.toggle_mode = true
+	sprint.toggled.connect(_on_sprint_toggled)
+
+	var gather = _button("ДОБЫТЬ / УДАР", Vector2(-196.0, -152.0), Vector2(168.0, 58.0), root)
 	gather.pressed.connect(_on_gather_pressed)
 
 	var wall = _button("СТЕНА  ·  4 ДЕРЕВА", Vector2(-196.0, -222.0), Vector2(168.0, 52.0), root)
@@ -136,7 +158,7 @@ func _build_controls(root: Control) -> void:
 	hint.anchor_bottom = 1.0
 	hint.position = Vector2(-195.0, -48.0)
 	hint.size = Vector2(390.0, 28.0)
-	hint.text = "СЛЕВА — ДВИЖЕНИЕ     СПРАВА — ОБЗОР"
+	hint.text = "ЛЕВЫЙ СТИК — ДВИЖЕНИЕ   •   СПРАВА — ОБЗОР"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 11)
 	hint.add_theme_color_override("font_color", Color(0.76, 0.86, 0.81, 0.82))
@@ -198,6 +220,11 @@ func _on_camera_input(event: InputEvent) -> void:
 func _on_move_changed(value: Vector2) -> void:
 	if is_instance_valid(player):
 		player.set_move_vector(value)
+
+
+func _on_sprint_toggled(enabled: bool) -> void:
+	if is_instance_valid(player):
+		player.set_sprint_enabled(enabled)
 
 
 func _on_gather_pressed() -> void:
