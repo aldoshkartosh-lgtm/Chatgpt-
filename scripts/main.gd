@@ -21,6 +21,7 @@ func _ready() -> void:
 	_create_water()
 	var saved_game := _load_save()
 	world.restore_campfires(saved_game.get("campfires", []))
+	world.restore_walls(saved_game.get("walls", []))
 
 	player = PlayerScript.new()
 	player.name = "Explorer"
@@ -62,14 +63,19 @@ func _load_save() -> Dictionary:
 	if config.load("user://wildlands_save.cfg") != OK:
 		return {}
 	var saved_campfires: Array = []
+	var saved_walls: Array = []
 	var packed_positions: PackedVector3Array = config.get_value("world", "campfires", PackedVector3Array())
 	for saved_position in packed_positions:
 		saved_campfires.append(saved_position)
+	var packed_walls: PackedVector4Array = config.get_value("world", "walls", PackedVector4Array())
+	for saved_wall in packed_walls:
+		saved_walls.append(saved_wall)
 	return {
 		"player_position": config.get_value("player", "position", Vector3.ZERO),
 		"wood": config.get_value("player", "wood", 0),
 		"stone": config.get_value("player", "stone", 0),
-		"campfires": saved_campfires
+		"campfires": saved_campfires,
+		"walls": saved_walls
 	}
 
 
@@ -84,6 +90,10 @@ func _save_game() -> void:
 	for campfire_position in world.placed_campfires:
 		saved_positions.append(campfire_position)
 	config.set_value("world", "campfires", saved_positions)
+	var saved_walls := PackedVector4Array()
+	for wall_data in world.placed_walls:
+		saved_walls.append(wall_data)
+	config.set_value("world", "walls", saved_walls)
 	config.save("user://wildlands_save.cfg")
 
 
