@@ -6,6 +6,9 @@ const HudScript = preload("res://scripts/hud.gd")
 
 var world
 var player
+var sun_light: DirectionalLight3D
+var save_timer := 0.0
+var world_clock := 0.0
 
 func _ready() -> void:
 	Engine.max_fps = 60
@@ -16,22 +19,72 @@ func _ready() -> void:
 	add_child(world)
 
 	_create_water()
+	var saved_game := _load_save()
+	world.restore_campfires(saved_game.get("campfires", []))
 
 	player = PlayerScript.new()
 	player.name = "Explorer"
 	player.world = world
-	player.position = Vector3(0.0, world.height_at(0.0, 0.0) + 1.2, 0.0)
+	var saved_position: Vector3 = saved_game.get("player_position", Vector3(0.0, world.height_at(0.0, 0.0) + 1.2, 0.0))
+	player.position = saved_position
+	player.wood = int(saved_game.get("wood", 0))
+	player.stone = int(saved_game.get("stone", 0))
 	add_child(player)
 
 	var hud = HudScript.new()
 	hud.name = "MobileHUD"
 	add_child(hud)
 	hud.bind_player(player)
+	player.inventory_changed.emit(player.wood, player.stone)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if is_instance_valid(world) and is_instance_valid(player):
 		world.update_streaming(player.global_position)
+		save_timer += delta
+		world_clock = fmod(world_clock + delta, 240.0)
+		if save_timer >= 15.0:
+			save_timer = 0.0
+			_save_game()
+	if is_instance_valid(sun_light):
+		var daylight := 0.5 + 0.5 * sin(world_clock / 240.0 * TAU - PI * 0.5)
+		sun_light.light_energy = lerpf(0.12, 1.15, daylight)
+		sun_light.rotation.x = deg_to_rad(-12.0 - daylight * 62.0)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_save_game()
+
+
+func _load_save() -> Dictionary:
+	var config := ConfigFile.new()
+	if config.load("user://wildlands_save.cfg") != OK:
+		return {}
+	var saved_campfires: Array = []
+	var packed_positions: PackedVector3Array = config.get_value("world", "campfires", PackedVector3Array())
+	for saved_position in packed_positions:
+		saved_campfires.append(saved_position)
+	return {
+		"player_position": config.get_value("player", "position", Vector3.ZERO),
+		"wood": config.get_value("player", "wood", 0),
+		"stone": config.get_value("player", "stone", 0),
+		"campfires": saved_campfires
+	}
+
+
+func _save_game() -> void:
+	if not is_instance_valid(player) or not is_instance_valid(world):
+		return
+	var config := ConfigFile.new()
+	config.set_value("player", "position", player.global_position)
+	config.set_value("player", "wood", player.wood)
+	config.set_value("player", "stone", player.stone)
+	var saved_positions := PackedVector3Array()
+	for campfire_position in world.placed_campfires:
+		saved_positions.append(campfire_position)
+	config.set_value("world", "campfires", saved_positions)
+	config.save("user://wildlands_save.cfg")
 
 
 func _create_atmosphere() -> void:
@@ -57,16 +110,16 @@ func _create_atmosphere() -> void:
 	world_environment.environment = environment
 	add_child(world_environment)
 
-	var sun = DirectionalLight3D.new()
-	sun.name = "GoldenHourSun"
-	sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
-	sun.light_color = Color(1.0, 0.91, 0.76)
-	sun.light_energy = 1.05
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 75.0
-	sun.shadow_bias = 0.055
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	add_child(sun)
+	sun_light = DirectionalLight3D.new()
+	sun_light.name = "GoldenHourSun"
+	sun_light.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
+	sun_light.light_color = Color(1.0, 0.91, 0.76)
+	sun_light.light_energy = 1.05
+	sun_light.shadow_enabled = true
+	sun_light.directional_shadow_max_distance = 75.0
+	sun_light.shadow_bias = 0.055
+	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	add_child(sun_light)
 
 
 func _create_water() -> void:
