@@ -7,6 +7,7 @@ const LOAD_RADIUS := 1
 var world_seed: int = 731942
 var height_noise: FastNoiseLite
 var detail_noise: FastNoiseLite
+var biome_noise: FastNoiseLite
 var chunks: Dictionary = {}
 var current_center := Vector2i(999999, 999999)
 var terrain_material: ShaderMaterial
@@ -33,6 +34,12 @@ func _ready() -> void:
 	detail_noise.frequency = 0.015
 	detail_noise.fractal_octaves = 3
 
+	biome_noise = FastNoiseLite.new()
+	biome_noise.seed = world_seed + 4421
+	biome_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	biome_noise.frequency = 0.00115
+	biome_noise.fractal_octaves = 3
+
 	_create_materials()
 	_refresh_chunks(Vector2i.ZERO)
 
@@ -41,7 +48,8 @@ func height_at(x: float, z: float) -> float:
 	var broad = height_noise.get_noise_2d(x, z)
 	var detail = detail_noise.get_noise_2d(x, z)
 	var ridges = absf(height_noise.get_noise_2d(x * 0.42 + 240.0, z * 0.42 - 180.0))
-	return 6.0 + broad * 13.0 + detail * 2.2 + ridges * 2.8
+	var rolling = sin(x * 0.012 + broad * 3.0) * cos(z * 0.010 + broad * 2.0)
+	return 7.0 + broad * 17.0 + detail * 2.8 + ridges * 3.8 + rolling * 2.2
 
 
 func update_streaming(player_position: Vector3) -> void:
@@ -177,7 +185,10 @@ func _build_vegetation(chunk: Node3D, coordinate: Vector2i) -> void:
 		var local_z = rng.randf_range(3.0, CHUNK_SIZE - 3.0)
 		var wx = origin_x + local_x
 		var wz = origin_z + local_z
-		if Vector2(wx, wz).length() < 13.0:
+		if Vector2(wx, wz).length() < 15.0:
+			continue
+		var forest_patch: float = biome_noise.get_noise_2d(wx, wz)
+		if forest_patch < -0.34:
 			continue
 		var h = height_at(wx, wz)
 		if h < 0.8:
@@ -194,7 +205,7 @@ func _build_vegetation(chunk: Node3D, coordinate: Vector2i) -> void:
 		var wx = origin_x + local_x
 		var wz = origin_z + local_z
 		var h = height_at(wx, wz)
-		if h < 0.4:
+		if h < 0.4 or Vector2(wx, wz).length() < 11.0:
 			continue
 		rocks.append({
 			"position": Vector3(local_x, h, local_z),
