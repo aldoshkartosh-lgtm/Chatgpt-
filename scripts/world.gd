@@ -1,7 +1,7 @@
 extends Node3D
 
 const CHUNK_SIZE := 72.0
-const CHUNK_RESOLUTION := 20
+const CHUNK_RESOLUTION := 32
 const LOAD_RADIUS := 1
 
 var world_seed: int = 731942
@@ -71,11 +71,13 @@ func _refresh_chunks(center: Vector2i) -> void:
 func _create_materials() -> void:
 	terrain_material = StandardMaterial3D.new()
 	terrain_material.vertex_color_use_as_albedo = true
-	terrain_material.roughness = 1.0
+	terrain_material.roughness = 0.96
+	terrain_material.metallic = 0.0
 
 	tree_material = StandardMaterial3D.new()
 	tree_material.vertex_color_use_as_albedo = true
-	tree_material.roughness = 0.92
+	tree_material.roughness = 0.96
+	tree_material.metallic = 0.0
 
 	rock_material = StandardMaterial3D.new()
 	rock_material.albedo_color = Color(0.43, 0.46, 0.42)
@@ -149,14 +151,14 @@ func _push_triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void
 
 func _ground_color(height: float) -> Color:
 	if height < 1.5:
-		return Color(0.19, 0.31, 0.23)
+		return Color(0.12, 0.25, 0.12)
 	if height < 7.0:
-		return Color(0.25, 0.42, 0.27)
+		return Color(0.18, 0.34, 0.15)
 	if height < 13.0:
-		return Color(0.34, 0.48, 0.29)
+		return Color(0.27, 0.42, 0.18)
 	if height < 18.0:
-		return Color(0.43, 0.48, 0.36)
-	return Color(0.55, 0.55, 0.48)
+		return Color(0.39, 0.43, 0.27)
+	return Color(0.49, 0.46, 0.36)
 
 
 func _build_vegetation(chunk: Node3D, coordinate: Vector2i) -> void:
@@ -168,7 +170,7 @@ func _build_vegetation(chunk: Node3D, coordinate: Vector2i) -> void:
 	var origin_x = coordinate.x * CHUNK_SIZE
 	var origin_z = coordinate.y * CHUNK_SIZE
 
-	for i in range(rng.randi_range(30, 42)):
+	for i in range(rng.randi_range(52, 68)):
 		var local_x = rng.randf_range(3.0, CHUNK_SIZE - 3.0)
 		var local_z = rng.randf_range(3.0, CHUNK_SIZE - 3.0)
 		var wx = origin_x + local_x
@@ -184,7 +186,7 @@ func _build_vegetation(chunk: Node3D, coordinate: Vector2i) -> void:
 			"yaw": rng.randf_range(0.0, TAU)
 		})
 
-	for i in range(rng.randi_range(7, 12)):
+	for i in range(rng.randi_range(10, 16)):
 		var local_x = rng.randf_range(2.0, CHUNK_SIZE - 2.0)
 		var local_z = rng.randf_range(2.0, CHUNK_SIZE - 2.0)
 		var wx = origin_x + local_x
@@ -261,8 +263,9 @@ func _build_tree_mesh() -> ArrayMesh:
 	var st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_add_cylinder(st, Vector3(0.0, 1.45, 0.0), 0.31, 2.9, 8, Color(0.29, 0.18, 0.10))
-	_add_cone(st, 2.2, 2.0, 4.15, Color(0.10, 0.28, 0.17))
-	_add_cone(st, 3.75, 1.48, 3.7, Color(0.13, 0.35, 0.20))
+	_add_cone(st, 1.85, 2.15, 3.35, Color(0.055, 0.22, 0.095))
+	_add_cone(st, 3.05, 1.82, 3.55, Color(0.075, 0.29, 0.12))
+	_add_cone(st, 4.35, 1.42, 3.0, Color(0.11, 0.34, 0.15))
 	st.generate_normals()
 	var mesh = st.commit()
 	mesh.surface_set_material(0, tree_material)
