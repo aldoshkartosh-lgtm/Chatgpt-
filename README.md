@@ -1,56 +1,48 @@
-# ChatGPT Survival
+# WILDLANDS — Infinite Sandbox
 
-Mobile-first third-person 3D survival game prototype with online room-code multiplayer and Android packaging.
+A native Android 3D sandbox prototype built with **Godot Engine 4.8**. This replaces the earlier browser/WebView experiment as the main game project.
 
-## Included in this build
+## What is in the native build
 
-- Three.js 3D forest scene with adaptive rendering for Vivo V40 / POCO X7 Pro-class Android phones.
-- Third-person character, touch joystick, swipe camera, mobile action buttons and keyboard controls.
-- Survival loop: health, hunger, thirst, berries, wood, stone, resource gathering and campfire crafting.
-- Six-character room codes and real-time player movement relay through Socket.IO (up to 4 players).
-- Express + Socket.IO server, configured for Render deployment.
-- GitHub Actions workflow that builds an installable Android debug APK artifact.
+- Endless procedural terrain streamed in chunks as the player explores.
+- Deterministic world seed, rolling hills, lowlands, distant water and a fogged horizon.
+- Procedural low-poly pine forest and rock outcrops, instanced for mobile performance.
+- Third-person explorer character with collision, camera orbit, sprint and jump.
+- Touch joystick, right-side camera drag and large action buttons.
+- Resource gathering: trees give wood, stone outcrops give stone.
+- Buildable campfires with emissive flame and a local point light.
+- Landscape mobile layout and Godot Mobile renderer.
 
-## Run locally
+## Open in Godot
 
-Requires Node.js 20.19+.
+1. Install Godot **4.8 stable**.
+2. Open the repository's project.godot.
+3. Press F6/F5 to run the main scene.
 
-\`\`\`bash
-npm install
-npm run build
-npm run start
-\`\`\`
+## Controls
 
-For Vite development, run \`npm run dev\` and \`npm run server\` in separate terminals.
+**Android:** left on-screen joystick to move; drag the right half of the screen to look; use the buttons to gather, jump and place a campfire.
 
-## Publish online multiplayer
+**Desktop:** WASD or arrow keys to move; hold Shift to sprint; Space to jump; right mouse-drag to rotate the camera. The on-screen controls remain visible in the desktop preview.
 
-The room-code service must be publicly reachable for players on different internet connections.
+To build a campfire, gather at least **4 wood + 2 stone**.
 
-1. Open [Render](https://render.com/) and choose **New → Blueprint**.
-2. Connect this GitHub repository: \`aldoshkartosh-lgtm/Chatgpt-\`.
-3. Render reads \`render.yaml\` and creates \`chatgpt-survival-aldoshkartosh\`.
-4. Wait until the service is deployed. Its public website URL is also the multiplayer server URL.
-5. The Android build currently points to \`https://chatgpt-survival-aldoshkartosh.onrender.com\`. If Render assigns a different URL, change \`DEFAULT_SERVER_URL\` in \`src/main.js\` and push the change.
+## Android APK from GitHub Actions
 
-The Render free plan may sleep while idle. The first connection after inactivity may take a little longer.
+Every change to the native Godot project starts **Build Godot Android APK**.
 
-## Build the Android APK
+1. Open the repository's **Actions** tab.
+2. Select the latest **Build Godot Android APK** run.
+3. Wait for the run to finish with a green check.
+4. Download the Wildlands-Sandbox-Android-APK artifact.
+5. Extract the APK and install it on Android.
 
-Every push to \`main\` starts **Build Android APK**. You can also open GitHub → Actions → Build Android APK → Run workflow.
+The workflow uses the official Godot 4.8 stable editor and export templates, OpenJDK 17, and Android SDK. It produces an arm64 debug APK for modern Android phones.
 
-When it finishes successfully:
-1. Open the workflow run.
-2. Scroll to **Artifacts**.
-3. Download \`ChatGPT-Survival-debug-APK\`.
-4. Extract the ZIP and install \`app-debug.apk\` on Android. Allow installation from your file manager when Android asks.
+## Important current scope
 
-This is an installable debug APK for testing, not a Play Store signed release.
+This is a fresh native-engine foundation, not a finished AAA game. The procedural world is endless by chunk streaming, but player inventory/buildings are currently session-only. The previous Node/Socket.IO room server is still in the repository, but online multiplayer has **not yet been connected to this native Godot project**. The next engineering stage is persistent saves, richer crafting/building, and a native multiplayer transport/server.
 
-## Device tuning
+## Performance direction
 
-The renderer caps pixel ratio and adjusts shadow quality and scene density based on device capability. Vivo V40 and POCO X7 Pro are treated as high-performance Android targets. A stable 60 FPS depends on thermals, WebView version and device settings.
-
-## Multiplayer scope of this prototype
-
-The server relays room membership and player movement. This is a playable multiplayer foundation, not yet an authoritative anti-cheat simulation. Rooms live in server memory and are lost if the service restarts.
+The world uses chunk streaming, MultiMesh instancing, a 20×20 terrain grid per chunk, mobile rendering, 2× 3D MSAA and a limited shadow distance. Visual density and frame rate still need device profiling on the target phones.

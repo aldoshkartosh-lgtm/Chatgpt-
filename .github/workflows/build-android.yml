@@ -1,50 +1,79 @@
-name: Build Android APK
+name: Build Godot Android APK
 
 on:
   push:
     branches: [main]
+    paths:
+      - "project.godot"
+      - "export_presets.cfg"
+      - "scenes/**"
+      - "scripts/**"
+      - ".github/workflows/build-android.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build debug APK
+  build-android:
+    name: Export native Godot game
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Setup Java
+
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
-      - name: Setup Android SDK
+          java-version: "17"
+
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Build web game
-        run: npm run build
-      - name: Generate Android project
-        run: npx cap add android
-      - name: Sync Android assets
-        run: npx cap sync android
-      - name: Build APK
-        working-directory: android
+
+      - name: Install Android SDK packages
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-      - name: Upload APK
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install Godot 4.8 and Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip -d godot-bin
+          sudo install "godot-bin/Godot_v4.8-stable_linux.x86_64" /usr/local/bin/godot
+          godot --version
+
+          curl -fL "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -o export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p template-unpack
+          unzip -q export_templates.tpz -d template-unpack
+          find template-unpack -type f -exec cp {} "$HOME/.local/share/godot/export_templates/4.8.stable/" \;
+
+      - name: Create Android debug signing key
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -noprompt \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -keypass android \
+            -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Import project and validate scripts
+        run: godot --headless --editor --path . --quit
+
+      - name: Export APK
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug Android build/Wildlands-Sandbox.apk
+          test -s build/Wildlands-Sandbox.apk
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ChatGPT-Survival-debug-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Wildlands-Sandbox-Android-APK
+          path: build/Wildlands-Sandbox.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 14

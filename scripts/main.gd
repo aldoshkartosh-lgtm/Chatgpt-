@@ -1,0 +1,85 @@
+extends Node3D
+
+const WorldScript = preload("res://scripts/world.gd")
+const PlayerScript = preload("res://scripts/player.gd")
+const HudScript = preload("res://scripts/hud.gd")
+
+var world
+var player
+
+func _ready() -> void:
+	Engine.max_fps = 60
+	_create_atmosphere()
+
+	world = WorldScript.new()
+	world.name = "InfiniteWorld"
+	add_child(world)
+
+	_create_water()
+
+	player = PlayerScript.new()
+	player.name = "Explorer"
+	player.world = world
+	player.position = Vector3(0.0, world.height_at(0.0, 0.0) + 1.2, 0.0)
+	add_child(player)
+
+	var hud = HudScript.new()
+	hud.name = "MobileHUD"
+	add_child(hud)
+	hud.bind_player(player)
+
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(world) and is_instance_valid(player):
+		world.update_streaming(player.global_position)
+
+
+func _create_atmosphere() -> void:
+	var environment = Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	var sky = Sky.new()
+	var sky_material = ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.12, 0.28, 0.42)
+	sky_material.sky_horizon_color = Color(0.74, 0.82, 0.79)
+	sky_material.ground_bottom_color = Color(0.12, 0.18, 0.16)
+	sky_material.ground_horizon_color = Color(0.59, 0.68, 0.62)
+	sky_material.energy_multiplier = 0.9
+	sky.sky_material = sky_material
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.58, 0.68, 0.67)
+	environment.ambient_light_energy = 0.72
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.63, 0.74, 0.72)
+	environment.fog_density = 0.0018
+	var world_environment = WorldEnvironment.new()
+	world_environment.environment = environment
+	add_child(world_environment)
+
+	var sun = DirectionalLight3D.new()
+	sun.name = "GoldenHourSun"
+	sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
+	sun.light_color = Color(1.0, 0.91, 0.76)
+	sun.light_energy = 1.35
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 105.0
+	sun.shadow_bias = 0.035
+	add_child(sun)
+
+
+func _create_water() -> void:
+	var water = MeshInstance3D.new()
+	water.name = "DistantWater"
+	var plane = PlaneMesh.new()
+	plane.size = Vector2(2400.0, 2400.0)
+	water.mesh = plane
+	water.position.y = -1.4
+	var material = StandardMaterial3D.new()
+	material.albedo_color = Color(0.09, 0.30, 0.34, 0.82)
+	material.roughness = 0.24
+	material.metallic = 0.08
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	water.material_override = material
+	add_child(water)
