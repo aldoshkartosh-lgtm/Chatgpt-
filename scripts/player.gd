@@ -133,6 +133,21 @@ func try_interact() -> void:
 	inventory_changed.emit(wood, stone)
 
 
+
+func place_wall() -> void:
+	if wood < 4:
+		feedback.emit("Для деревянной стены нужно 4 дерева")
+		return
+	if not is_instance_valid(world):
+		return
+	var forward := Vector3.FORWARD.rotated(Vector3.UP, camera_pivot.rotation.y)
+	var spot := global_position + forward * 3.2
+	world.place_wall(spot, camera_pivot.rotation.y)
+	wood -= 4
+	inventory_changed.emit(wood, stone)
+	feedback.emit("Стена построена! Можно расширять базу")
+
+
 func place_campfire() -> void:
 	if wood < 4 or stone < 2:
 		feedback.emit("Для костра нужно 4 дерева и 2 камня")
