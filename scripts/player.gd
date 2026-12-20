@@ -189,24 +189,43 @@ func _build_camera() -> void:
 func _build_viewmodel() -> void:
 	viewmodel_root = Node3D.new()
 	viewmodel_root.name = "FirstPersonHands"
-	viewmodel_root.position = Vector3(0.38, -0.34, -0.62)
+	viewmodel_root.position = Vector3(0.0, -0.22, -0.48)
 	camera.add_child(viewmodel_root)
-	var sleeve_material := _material(Color(0.20, 0.34, 0.22), 0.94)
-	var skin_material := _material(Color(0.68, 0.47, 0.31), 0.9)
+	var sleeve_material := _material(Color(0.19, 0.27, 0.20), 0.96)
+	var skin_material := _material(Color(0.66, 0.43, 0.29), 0.92)
 	for side in [-1.0, 1.0]:
-		var sleeve := MeshInstance3D.new()
-		var sleeve_mesh := BoxMesh.new()
-		sleeve_mesh.size = Vector3(0.20, 0.23, 0.48)
-		sleeve.mesh = sleeve_mesh
-		sleeve.position = Vector3(side * 0.22, -0.02, 0.0)
-		sleeve.rotation.z = side * -0.16
-		sleeve.material_override = sleeve_material
-		viewmodel_root.add_child(sleeve)
+		var arm := MeshInstance3D.new()
+		var arm_mesh := CapsuleMesh.new()
+		arm_mesh.radius = 0.085
+		arm_mesh.height = 0.52
+		arm_mesh.radial_segments = 12
+		arm_mesh.rings = 6
+		arm.mesh = arm_mesh
+		arm.position = Vector3(side * 0.31, -0.12, -0.02)
+		arm.rotation.x = PI * 0.5
+		arm.rotation.z = side * -0.13
+		arm.material_override = sleeve_material
+		viewmodel_root.add_child(arm)
+		var cuff := MeshInstance3D.new()
+		var cuff_mesh := CylinderMesh.new()
+		cuff_mesh.top_radius = 0.088
+		cuff_mesh.bottom_radius = 0.088
+		cuff_mesh.height = 0.075
+		cuff_mesh.radial_segments = 12
+		cuff.mesh = cuff_mesh
+		cuff.position = Vector3(side * 0.31, -0.12, -0.27)
+		cuff.rotation.x = PI * 0.5
+		cuff.material_override = sleeve_material
+		viewmodel_root.add_child(cuff)
 		var hand := MeshInstance3D.new()
-		var hand_mesh := BoxMesh.new()
-		hand_mesh.size = Vector3(0.17, 0.15, 0.18)
+		var hand_mesh := SphereMesh.new()
+		hand_mesh.radius = 0.092
+		hand_mesh.height = 0.18
+		hand_mesh.radial_segments = 12
+		hand_mesh.rings = 8
 		hand.mesh = hand_mesh
-		hand.position = Vector3(side * 0.22, -0.18, -0.19)
+		hand.position = Vector3(side * 0.31, -0.12, -0.36)
+		hand.scale = Vector3(0.9, 0.82, 1.12)
 		hand.material_override = skin_material
 		viewmodel_root.add_child(hand)
 
