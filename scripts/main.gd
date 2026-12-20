@@ -26,7 +26,7 @@ func _ready() -> void:
 	player = PlayerScript.new()
 	player.name = "Explorer"
 	player.world = world
-	var saved_position: Vector3 = saved_game.get("player_position", Vector3(0.0, world.height_at(0.0, 0.0) + 1.2, 0.0))
+	var saved_position: Vector3 = saved_game.get("player_position", Vector3(0.0, world.height_at(0.0, 0.0) + 0.08, 0.0))
 	player.position = saved_position
 	player.wood = int(saved_game.get("wood", 0))
 	player.stone = int(saved_game.get("stone", 0))
