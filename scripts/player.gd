@@ -11,6 +11,9 @@ var jump_queued := false
 var camera_pivot: Node3D
 var camera: Camera3D
 var visual_root: Node3D
+var animated_arms: Array[MeshInstance3D] = []
+var animated_legs: Array[MeshInstance3D] = []
+var animation_clock := 0.0
 var walk_speed := 6.0
 var sprint_speed := 9.0
 var acceleration := 22.0
@@ -33,6 +36,18 @@ func _ready() -> void:
 
 	_build_character()
 	_build_camera()
+
+
+func _process(delta: float) -> void:
+	var moving := Vector2(velocity.x, velocity.z).length() > 0.35
+	if moving:
+		animation_clock += delta * clampf(Vector2(velocity.x, velocity.z).length() * 1.4, 3.0, 12.0)
+	else:
+		animation_clock = lerpf(animation_clock, 0.0, delta * 2.0)
+	for i in range(animated_arms.size()):
+		animated_arms[i].rotation.x = sin(animation_clock + PI * float(i)) * (0.34 if moving else 0.035)
+	for i in range(animated_legs.size()):
+		animated_legs[i].rotation.x = sin(animation_clock + PI * float(i)) * (0.48 if moving else 0.015)
 
 
 func _physics_process(delta: float) -> void:
@@ -198,6 +213,7 @@ func _build_character() -> void:
 		arm.rotation.z = side * -0.10
 		arm.material_override = jacket_light
 		visual_root.add_child(arm)
+		animated_arms.append(arm)
 
 		var leg = MeshInstance3D.new()
 		var leg_mesh = CylinderMesh.new()
@@ -208,6 +224,7 @@ func _build_character() -> void:
 		leg.position = Vector3(side * 0.21, 0.45, 0.0)
 		leg.material_override = trousers
 		visual_root.add_child(leg)
+		animated_legs.append(leg)
 
 	var backpack = MeshInstance3D.new()
 	var pack_mesh = BoxMesh.new()
