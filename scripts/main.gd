@@ -39,20 +39,20 @@ func _create_atmosphere() -> void:
 	environment.background_mode = Environment.BG_SKY
 	var sky = Sky.new()
 	var sky_material = ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.12, 0.28, 0.42)
-	sky_material.sky_horizon_color = Color(0.74, 0.82, 0.79)
-	sky_material.ground_bottom_color = Color(0.12, 0.18, 0.16)
-	sky_material.ground_horizon_color = Color(0.59, 0.68, 0.62)
+	sky_material.sky_top_color = Color(0.055, 0.19, 0.29)
+	sky_material.sky_horizon_color = Color(0.78, 0.76, 0.62)
+	sky_material.ground_bottom_color = Color(0.045, 0.10, 0.065)
+	sky_material.ground_horizon_color = Color(0.43, 0.52, 0.39)
 	sky_material.energy_multiplier = 0.9
 	sky.sky_material = sky_material
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.58, 0.68, 0.67)
-	environment.ambient_light_energy = 0.72
+	environment.ambient_light_color = Color(0.34, 0.43, 0.31)
+	environment.ambient_light_energy = 0.48
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.63, 0.74, 0.72)
-	environment.fog_density = 0.0018
+	environment.fog_light_color = Color(0.48, 0.57, 0.42)
+	environment.fog_density = 0.00075
 	var world_environment = WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
@@ -61,10 +61,11 @@ func _create_atmosphere() -> void:
 	sun.name = "GoldenHourSun"
 	sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
 	sun.light_color = Color(1.0, 0.91, 0.76)
-	sun.light_energy = 1.35
+	sun.light_energy = 1.05
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 105.0
-	sun.shadow_bias = 0.035
+	sun.directional_shadow_max_distance = 75.0
+	sun.shadow_bias = 0.055
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)
 
 
