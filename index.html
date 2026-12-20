@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#101b19" />
+  <meta name="description" content="ChatGPT Survival — мобильное 3D-выживание с комнатами по коду." />
+  <title>ChatGPT Survival</title>
+</head>
+<body>
+  <div id="app">
+    <canvas id="world" aria-label="Игровой мир"></canvas>
+    <div id="vignette"></div>
+    <section id="lobby" class="screen">
+      <div class="brand">
+        <div class="brand-mark">C<span>+</span></div>
+        <div class="eyebrow">ONLINE SURVIVAL</div>
+        <h1>WILD<span>LANDS</span></h1>
+        <p>Найди ресурсы. Переживи ночь. Держись вместе.</p>
+      </div>
+      <div class="lobby-card">
+        <label class="field-label" for="playerName">ИМЯ ИГРОКА</label>
+        <input id="playerName" maxlength="16" autocomplete="nickname" value="Выживший" />
+        <button id="createRoom" class="primary-button">Создать комнату <span>↗</span></button>
+        <div class="join-row">
+          <input id="roomCode" maxlength="6" placeholder="КОД КОМНАТЫ" autocapitalize="characters" />
+          <button id="joinRoom" class="secondary-button">Войти</button>
+        </div>
+        <button id="soloPlay" class="ghost-button">Играть одному <span>→</span></button>
+        <div class="connection-line"><i id="connectionDot"></i><span id="connectionText">Проверка соединения...</span></div>
+      </div>
+      <div class="lobby-foot"><span>DEMO BUILD 0.1</span><span>ANDROID READY</span></div>
+    </section>
+    <section id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="status-card">
+          <div class="player-tag"><span class="live-dot"></span><span id="playerLabel">ВЫЖИВШИЙ</span></div>
+          <div class="bars">
+            <div class="bar-line"><span>♥</span><div class="bar-track"><i id="healthBar" class="health-fill"></i></div><b id="healthValue">100</b></div>
+            <div class="bar-line"><span>◒</span><div class="bar-track"><i id="hungerBar" class="hunger-fill"></i></div><b id="hungerValue">100</b></div>
+            <div class="bar-line"><span>◆</span><div class="bar-track"><i id="thirstBar" class="thirst-fill"></i></div><b id="thirstValue">100</b></div>
+          </div>
+        </div>
+        <div class="room-chip"><span id="roomStatus">SOLO</span><b id="roomCodeLabel">—</b><span id="playerCount">1/4</span></div>
+        <button id="menuButton" class="icon-button" aria-label="Меню">Ⅱ</button>
+      </div>
+      <div class="objective"><span class="objective-kicker">ЗАДАЧА</span><b id="objectiveText">Собери 5 дерева и 2 камня</b><span id="nearbyText">Ищи ресурсы поблизости</span></div>
+      <div class="inventory" id="inventory">
+        <div><span>🪵</span><b id="woodCount">0</b><small>ДЕРЕВО</small></div>
+        <div><span>🪨</span><b id="stoneCount">0</b><small>КАМЕНЬ</small></div>
+        <div><span>🫐</span><b id="berryCount">0</b><small>ЯГОДЫ</small></div>
+      </div>
+      <div class="mobile-controls">
+        <div id="joystick" class="joystick"><div id="stick" class="stick"></div><small>ДВИЖЕНИЕ</small></div>
+        <div class="action-controls">
+          <button id="gatherButton" class="action-button"><span>✦</span><small>СОБРАТЬ</small></button>
+          <button id="fireButton" class="action-button action-main"><span>♨</span><small>КОСТЁР</small></button>
+          <button id="eatButton" class="action-button"><span>✚</span><small>ПОЕСТЬ</small></button>
+        </div>
+      </div>
+      <div id="toast" class="toast"></div>
+    </section>
+    <section id="pausePanel" class="modal hidden">
+      <div class="modal-card">
+        <div class="eyebrow">ПЕРЕДЫШКА</div><h2>Пауза</h2>
+        <p id="pauseRoomText">Ты в игре.</p>
+        <button id="resumeButton" class="primary-button">Продолжить</button>
+        <button id="leaveButton" class="ghost-button">Выйти в меню</button>
+      </div>
+    </section>
+    <div id="rotateHint" class="rotate-hint hidden">Поверни телефон горизонтально для лучшего обзора</div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
