@@ -9,7 +9,7 @@ var height_noise: FastNoiseLite
 var detail_noise: FastNoiseLite
 var chunks: Dictionary = {}
 var current_center := Vector2i(999999, 999999)
-var terrain_material: StandardMaterial3D
+var terrain_material: ShaderMaterial
 var tree_material: StandardMaterial3D
 var rock_material: StandardMaterial3D
 var tree_mesh: ArrayMesh
@@ -71,10 +71,10 @@ func _refresh_chunks(center: Vector2i) -> void:
 
 
 func _create_materials() -> void:
-	terrain_material = StandardMaterial3D.new()
-	terrain_material.vertex_color_use_as_albedo = true
-	terrain_material.roughness = 0.96
-	terrain_material.metallic = 0.0
+	var terrain_shader := Shader.new()
+	terrain_shader.code = "shader_type spatial;\nvarying vec3 world_position;\nfloat hash21(vec2 p) {\n\tp = fract(p * vec2(123.34, 456.21));\n\tp += dot(p, p + 45.32);\n\treturn fract(p.x * p.y);\n}\nfloat noise2(vec2 p) {\n\tvec2 i = floor(p);\n\tvec2 f = fract(p);\n\tf = f * f * (3.0 - 2.0 * f);\n\treturn mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),\n\t\tmix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);\n}\nvoid vertex() {\n\tworld_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n}\nvoid fragment() {\n\tvec2 uv = world_position.xz;\n\tfloat broad = noise2(uv * 0.22);\n\tfloat fine = noise2(uv * 2.8);\n\tfloat flecks = noise2(uv * 13.0);\n\tfloat slope = 1.0 - dot(normalize(NORMAL), vec3(0.0, 1.0, 0.0));\n\tvec3 grass_a = vec3(0.12, 0.29, 0.075);\n\tvec3 grass_b = vec3(0.22, 0.39, 0.11);\n\tvec3 dirt = vec3(0.27, 0.19, 0.105);\n\tvec3 stone = vec3(0.34, 0.34, 0.30);\n\tvec3 grass = mix(grass_a, grass_b, broad * 0.65 + fine * 0.25);\n\tgrass *= mix(0.82, 1.12, flecks);\n\tvec3 ground = mix(dirt, grass, smoothstep(0.22, 0.62, fine));\n\tground = mix(ground, stone, smoothstep(0.36, 0.72, slope));\n\tALBEDO = ground;\n\tROUGHNESS = 0.96;\n\tMETALLIC = 0.0;\n}"
+	terrain_material = ShaderMaterial.new()
+	terrain_material.shader = terrain_shader
 
 	tree_material = StandardMaterial3D.new()
 	tree_material.vertex_color_use_as_albedo = true
