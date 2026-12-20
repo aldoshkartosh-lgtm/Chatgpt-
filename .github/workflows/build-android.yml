@@ -64,7 +64,14 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000
 
       - name: Import project and validate scripts
-        run: godot --headless --editor --path . --quit
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee godot-import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Compile Error:|ERROR: Failed to load script" godot-import.log; then
+            echo "Godot reported script errors during import."
+            exit 1
+          fi
 
       - name: Export APK
         run: |
