@@ -26,15 +26,30 @@ func _ready() -> void:
 	var sz := 0.0
 	var spawn_y: float = world.height_at(sx,sz)
 	# Spawn well above the ground; CharacterBody3D settles onto terrain after physics starts.
-	var spawn_position := Vector3(sx,spawn_y+3.0,sz)
+	var spawn_position := Vector3(sx,spawn_y+12.0,sz)
 	var saved_position: Vector3 = saved_game.get("player_position",spawn_position)
 	var safe_ground: float = world.height_at(saved_position.x,saved_position.z)
 	if saved_position.y < safe_ground+2.2 or saved_position.y > safe_ground+80.0:
-		saved_position.y = safe_ground+3.0
+		saved_position = spawn_position
 	player.position = saved_position
 	player.wood = int(saved_game.get("wood",0))
 	player.stone = int(saved_game.get("stone",0))
 	add_child(player)
+	# Wait until terrain collision shapes enter the physics world, then snap the
+	# player to the actual collider surface instead of trusting generated height.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var ray_from := Vector3(player.global_position.x, player.global_position.y + 100.0, player.global_position.z)
+	var ray_to := Vector3(player.global_position.x, player.global_position.y - 180.0, player.global_position.z)
+	var spawn_query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
+	spawn_query.collide_with_areas = false
+	var spawn_hit := get_world_3d().direct_space_state.intersect_ray(spawn_query)
+	if not spawn_hit.is_empty():
+		player.global_position = spawn_hit.position + Vector3.UP * 1.12
+		player.velocity = Vector3.ZERO
+	else:
+		# Deterministic safe fallback above the generated terrain.
+		player.global_position = Vector3(sx, world.height_at(sx,sz) + 14.0, sz)
 	var hud = HudScript.new()
 	hud.name = "MobileHUD"
 	add_child(hud)
