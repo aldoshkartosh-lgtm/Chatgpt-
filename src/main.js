@@ -328,7 +328,11 @@ socket.on('room:count', (data) => {
 });
 socket.on('world:action', (action) => {
   if (action.type === 'campfire') addCampfire(action.x, action.z, false);
-  if (action.type === 'gather') showToast(action.playerName + ' собирает ресурсы');
+  if (action.type === 'gather') {
+    const target = state.resources.find((item) => item.active && Math.hypot(item.x - action.x, item.z - action.z) < 4.8);
+    if (target) { target.active = false; scene.remove(target.mesh); }
+    showToast(action.playerName + ' собирает ресурсы');
+  }
 });
 
 function setRoomUI(code, count) {
