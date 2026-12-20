@@ -326,8 +326,9 @@ func place_campfire(world_position: Vector3) -> void:
 		log.rotation = Vector3(0.0, float(i) * 1.05, PI * 0.5 if i % 2 == 0 else 0.0)
 		fire.add_child(log)
 
-	var flame_mesh = ConeMesh.new()
-	flame_mesh.radius = 0.42
+	var flame_mesh = CylinderMesh.new()
+	flame_mesh.top_radius = 0.0
+	flame_mesh.bottom_radius = 0.42
 	flame_mesh.height = 1.35
 	flame_mesh.radial_segments = 7
 	var flame_material = StandardMaterial3D.new()
@@ -341,7 +342,7 @@ func place_campfire(world_position: Vector3) -> void:
 	flame.position.y = 0.93
 	fire.add_child(flame)
 
-	var glow = PointLight3D.new()
+	var glow = OmniLight3D.new()
 	glow.position.y = 1.05
 	glow.light_color = Color(1.0, 0.46, 0.18)
 	glow.light_energy = 2.1
