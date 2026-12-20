@@ -16,6 +16,8 @@ var animated_legs: Array[MeshInstance3D] = []
 var animation_clock := 0.0
 var walk_speed := 6.0
 var sprint_speed := 9.0
+var sprint_enabled := false
+var viewmodel_root: Node3D
 var acceleration := 22.0
 var gravity := 22.0
 
@@ -66,7 +68,7 @@ func _physics_process(delta: float) -> void:
 
 	var direction = Vector3(input_vector.x, 0.0, input_vector.y)
 	direction = direction.rotated(Vector3.UP, camera_pivot.rotation.y)
-	var target_speed = sprint_speed if Input.is_key_pressed(KEY_SHIFT) else walk_speed
+	var target_speed = sprint_speed if (sprint_enabled or Input.is_key_pressed(KEY_SHIFT)) else walk_speed
 	if direction.length() > 0.05:
 		direction = direction.normalized()
 		velocity.x = move_toward(velocity.x, direction.x * target_speed, acceleration * delta)
@@ -91,9 +93,13 @@ func set_move_vector(value: Vector2) -> void:
 	mobile_move = value.limit_length(1.0)
 
 
+func set_sprint_enabled(value: bool) -> void:
+	sprint_enabled = value
+
+
 func add_look_input(delta_pixels: Vector2) -> void:
 	camera_pivot.rotation.y -= delta_pixels.x * 0.0042
-	camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - delta_pixels.y * 0.0033, -0.70, 0.32)
+	camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - delta_pixels.y * 0.0033, -1.35, 1.35)
 
 
 func request_jump() -> void:
@@ -166,97 +172,50 @@ func place_campfire() -> void:
 
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
-	camera_pivot.name = "CameraPivot"
+	camera_pivot.name = "FirstPersonCameraPivot"
 	camera_pivot.position = Vector3(0.0, 1.62, 0.0)
-	camera_pivot.rotation.x = -0.18
+	camera_pivot.rotation.x = -0.08
 	add_child(camera_pivot)
 
-	var spring = SpringArm3D.new()
-	spring.name = "CameraBoom"
-	spring.spring_length = 6.2
-	spring.margin = 0.2
-	spring.collision_mask = 1
-	camera_pivot.add_child(spring)
-
 	camera = Camera3D.new()
-	camera.name = "ThirdPersonCamera"
-	camera.fov = 72.0
+	camera.name = "FirstPersonCamera"
+	camera.fov = 82.0
+	camera.near = 0.06
 	camera.current = true
-	spring.add_child(camera)
+	camera_pivot.add_child(camera)
+	_build_viewmodel()
+
+
+func _build_viewmodel() -> void:
+	viewmodel_root = Node3D.new()
+	viewmodel_root.name = "FirstPersonHands"
+	viewmodel_root.position = Vector3(0.38, -0.34, -0.62)
+	camera.add_child(viewmodel_root)
+	var sleeve_material := _material(Color(0.20, 0.34, 0.22), 0.94)
+	var skin_material := _material(Color(0.68, 0.47, 0.31), 0.9)
+	for side in [-1.0, 1.0]:
+		var sleeve := MeshInstance3D.new()
+		var sleeve_mesh := BoxMesh.new()
+		sleeve_mesh.size = Vector3(0.20, 0.23, 0.48)
+		sleeve.mesh = sleeve_mesh
+		sleeve.position = Vector3(side * 0.22, -0.02, 0.0)
+		sleeve.rotation.z = side * -0.16
+		sleeve.material_override = sleeve_material
+		viewmodel_root.add_child(sleeve)
+		var hand := MeshInstance3D.new()
+		var hand_mesh := BoxMesh.new()
+		hand_mesh.size = Vector3(0.17, 0.15, 0.18)
+		hand.mesh = hand_mesh
+		hand.position = Vector3(side * 0.22, -0.18, -0.19)
+		hand.material_override = skin_material
+		viewmodel_root.add_child(hand)
 
 
 func _build_character() -> void:
 	visual_root = Node3D.new()
-	visual_root.name = "ExplorerModel"
+	visual_root.name = "HiddenThirdPersonBody"
+	visual_root.visible = false
 	add_child(visual_root)
-
-	var jacket = _material(Color(0.12, 0.36, 0.38), 0.82)
-	var jacket_light = _material(Color(0.20, 0.52, 0.49), 0.8)
-	var trousers = _material(Color(0.13, 0.18, 0.22), 0.9)
-	var skin = _material(Color(0.78, 0.60, 0.43), 0.85)
-	var pack = _material(Color(0.46, 0.25, 0.12), 0.95)
-
-	var torso = MeshInstance3D.new()
-	var torso_mesh = CapsuleMesh.new()
-	torso_mesh.radius = 0.43
-	torso_mesh.height = 1.25
-	torso.mesh = torso_mesh
-	torso.position.y = 1.12
-	torso.material_override = jacket
-	torso.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	visual_root.add_child(torso)
-
-	var head = MeshInstance3D.new()
-	var head_mesh = SphereMesh.new()
-	head_mesh.radius = 0.30
-	head_mesh.height = 0.60
-	head_mesh.radial_segments = 12
-	head_mesh.rings = 8
-	head.mesh = head_mesh
-	head.position.y = 1.98
-	head.material_override = skin
-	visual_root.add_child(head)
-
-	for side in [-1.0, 1.0]:
-		var arm = MeshInstance3D.new()
-		var arm_mesh = CylinderMesh.new()
-		arm_mesh.top_radius = 0.13
-		arm_mesh.bottom_radius = 0.17
-		arm_mesh.height = 0.82
-		arm.mesh = arm_mesh
-		arm.position = Vector3(side * 0.48, 1.17, 0.0)
-		arm.rotation.z = side * -0.10
-		arm.material_override = jacket_light
-		visual_root.add_child(arm)
-		animated_arms.append(arm)
-
-		var leg = MeshInstance3D.new()
-		var leg_mesh = CylinderMesh.new()
-		leg_mesh.top_radius = 0.16
-		leg_mesh.bottom_radius = 0.19
-		leg_mesh.height = 0.83
-		leg.mesh = leg_mesh
-		leg.position = Vector3(side * 0.21, 0.45, 0.0)
-		leg.material_override = trousers
-		visual_root.add_child(leg)
-		animated_legs.append(leg)
-
-	var backpack = MeshInstance3D.new()
-	var pack_mesh = BoxMesh.new()
-	pack_mesh.size = Vector3(0.54, 0.66, 0.28)
-	backpack.mesh = pack_mesh
-	backpack.position = Vector3(0.0, 1.22, 0.38)
-	backpack.material_override = pack
-	visual_root.add_child(backpack)
-
-	var belt = MeshInstance3D.new()
-	var belt_mesh = BoxMesh.new()
-	belt_mesh.size = Vector3(0.72, 0.12, 0.50)
-	belt.mesh = belt_mesh
-	belt.position.y = 0.82
-	belt.material_override = pack
-	visual_root.add_child(belt)
-
 
 func _material(color: Color, roughness: float) -> StandardMaterial3D:
 	var material = StandardMaterial3D.new()
